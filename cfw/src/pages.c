@@ -104,7 +104,7 @@ struct pg {
     s8 b2id[2];           /* their step parameter ids (-1 none) */
     u8 b2;                /* B2_TRACK; bit k: b2v[k] read */
     u8 mfx;               /* a MIDI track's Repeat page: its channel + 1 (MIDI FX on the Shift layer, midifx.c); 0 not */
-    u8 pc_held, pc_turned; /* pattern mode: the pattern pad held back (pad + 1), the encoder turned in that hold */
+    u8 pc_held, pc_st;    /* pattern mode: the pattern pad down (pad + 1); PC_*, 0: its press held back */
     u8 cxp, cx_ed;          /* the Chance page (knob 4); the pair its boxes show (0..2; chance.c) */
     u8 cxh;                 /* the step pad held + 1: the encoder click makes it a lock trig (chance.c hold_input) */
     u8 cxc;                 /* that click's press was ours: its release too (the pad let go first or Shift down) */
@@ -627,7 +627,7 @@ void cfw_pages_tick(void *app)
         for (u32 i = 0; u && i < 16; i++)
             key = key * 31u ^ u[i];
         if (ms) /* the pattern colours, the one being set */
-            key = ui_fnv(key ^ (u32)g->pc_held << 8 ^ g->pc_turned, ms->pcol, sizeof ms->pcol);
+            key = ui_fnv(key ^ (u32)g->pc_held << 8 ^ g->pc_st, ms->pcol, sizeof ms->pcol);
     }
     if (page == PG_SMPV)
         key = (u32)(cfw_home_sample_now(app) + 7) * 0x85ebca77u ^ 0x534d5056u;
@@ -1741,14 +1741,17 @@ static void fx_draw(const struct pg *g)
 /* Pattern colours (user, 2026-12-01): in pattern mode, hold a pattern pad and turn the encoder. Stock switches (or
  * queues) a pattern on the pad's release and turns the tempo with the encoder, so the press is held back: a turn before
  * the release colours that pattern (None + the 12 palette colours, mod_save pcol) and stock sees none of the hold; a
- * release without a turn, or any other input meanwhile, gives stock the press first (then what came). */
+ * release without a turn, or any other input meanwhile, gives stock the press first (then what came). So does the
+ * scanner's hold (400 ms, then repeats): stock's Quick Copy starts there (another pad tapped meanwhile = the copy), and its
+ * release after a hold switches nothing, so the encoder still colours (Backstage report, 2026-12-26). */
+#define PC_TURNED 1 /* the encoder turned in this hold */
+#define PC_STOCK 2  /* stock has the press: the rest of the hold is its too */
 static void pc_flush(struct pg *g)
 {
-    if (g->pc_held && !g->pc_turned)
+    if (!g->pc_st)
         fw_in_pad((char *)g->app + APP_LISTENER, g->pc_held - 1u, 0, 0);
-    if (g->pc_turned) /* (its release is still ours) */
-        return;
-    g->pc_held = 0;
+    if (g->pc_st != PC_TURNED) /* (else its release is still ours) */
+        g->pc_held = 0;
 }
 
 static int pc_input(struct pg *g, u32 kind, u32 id, u32 val)
@@ -1758,17 +1761,18 @@ static int pc_input(struct pg *g, u32 kind, u32 id, u32 val)
         return 0;
     }
     u32 row = id / LED_COLS, col = id % LED_COLS, held = g->pc_held;
-    if (kind == IN_PAD && held == id + 1) { /* the held pad: its release (a press again, pressure: nothing) */
-        if (val != IN_RELEASE)
+    if (kind == IN_PAD && held == id + 1) { /* the held pad: its hold or release, after the held-back press */
+        if (val == IN_RELEASE)
+            g->pc_held = 0;
+        if (g->pc_st == PC_TURNED)
             return 1;
-        g->pc_held = 0;
-        if (g->pc_turned)
-            return 1;
-        fw_in_pad((char *)g->app + APP_LISTENER, id, 0, 0); /* a tap: the held-back press, then this release */
+        if (!g->pc_st)
+            fw_in_pad((char *)g->app + APP_LISTENER, id, 0, 0);
+        g->pc_st |= PC_STOCK;
         return 0;
     }
     if (kind == IN_PAD && val == IN_PRESS && !held && row < PAD_ROWS && col < PAD_COLS) {
-        g->pc_held = (u8)(id + 1), g->pc_turned = 0;
+        g->pc_held = (u8)(id + 1), g->pc_st = 0;
         return 1;
     }
     struct mod_save *ms = cfw_mod_save_data();
@@ -1777,7 +1781,7 @@ static int pc_input(struct pg *g, u32 kind, u32 id, u32 val)
         s32 n = ((s32)ms->pcol[k] + (s32)val) % (TRACK_PAL + 1);
         ms->pcol[k] = (u8)(n < 0 ? n + TRACK_PAL + 1 : n);
         cfw_mod_touch();
-        g->pc_turned = 1;
+        g->pc_st |= PC_TURNED;
         void *mode = PTR((char *)g->app + APP_CTRL, CTRL_MODE);
         if (cfw_ptr_ok(mode)) /* that pad, now */
             VFN(mode, MODE_VT_PAD_REFRESH, void, int, int)(mode, (int)(k / PAD_COLS), (int)(k % PAD_COLS));
@@ -2827,7 +2831,7 @@ static void pat_v3(const struct pg *g)
     }
     const struct mod_save *ms = cfw_mod_save_data();
     const u8 *pc = ms ? ms->pcol : 0;
-    const s32 h = g->pc_held && g->pc_turned ? (s32)((g->pc_held - 1u) / LED_COLS * PAD_COLS + (g->pc_held - 1u) % LED_COLS) : -1;
+    const s32 h = g->pc_held && (g->pc_st & PC_TURNED) ? (s32)((g->pc_held - 1u) / LED_COLS * PAD_COLS + (g->pc_held - 1u) % LED_COLS) : -1;
     if (h >= 0 && h < 128) { /* colouring: that pattern and its colour, right */
         u32 k = pc ? pc[h] : 0;
         pat_num(b, h + 1);

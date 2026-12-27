@@ -5,6 +5,9 @@ In pattern mode (key 2): hold a pattern pad and turn the encoder = that pattern'
   * the pad lights in its colour; the screen shows it (patcol_*.png)
   * a plain tap still switches (stopped) / queues (playing); the encoder alone still turns the tempo
   * a full turn round comes back to None
+  * a longer hold (the scanner's hold event, 400 ms) is stock's Quick Copy: another pad tapped meanwhile gets the pattern,
+    stopped and playing; let go alone it switches nothing; the encoder still colours, tempo and pattern stay
+    (Backstage, 2026-12-26: 1.0-1.0.4 kept the hold from stock)
 usage: vdev_patcol.py <patched.ppf> [--out DIR]   (exit status 0 = all pass)
 """
 import argparse
@@ -89,6 +92,17 @@ def main():
         vp.inputs.pad(0, p, 1)
         s.run_ms(400)
 
+    def copy(src, dst):                             # stock's Quick Copy: src held, dst tapped
+        vp.inputs.pad(0, src, 0)
+        s.run_ms(700)
+        vp.eve.cmd_log.clear()
+        s.pad(0, dst, hold_ms=60, after_ms=300)
+        s.shot(os.path.join(out, f'patcol_copy_{dst}.png'))
+        toast = f'Copying Pattern {src + 1} to {dst + 1}' in d.texts()
+        vp.inputs.pad(0, src, 1)
+        s.run_ms(400)
+        return toast
+
     hle.enable_audio(vp)
     s.run_ms(300)
     s.pad(0, 0, hold_ms=40, after_ms=200)          # a trig: pattern 1 has content
@@ -110,7 +124,30 @@ def main():
     check('a tap (no turn) still switches (stopped)', playing() == 5, str(playing()))
     s.turn(2, after_ms=300)
     check('the encoder alone still turns the tempo', tempo() != t0, f'{t0} -> {tempo()}')
+    s.pad(0, 0, hold_ms=60, after_ms=500)
+    c0, t1 = pcol(0), tempo()
+    toast = copy(0, 9)
+    check('hold a pad, tap another: stock copies it, no switch', toast and playing() == 0 and queued() < 0 and pcol(0) == c0,
+          f'{toast} {playing()} {queued()}')
+    s.pad(0, 9, hold_ms=60, after_ms=500)
+    check('... the copy has the trig', playing() == 9 and bool(d.is_on(0, 0)) and not d.is_on(0, 1), str(playing()))
+    vp.inputs.pad(0, 0, 0)
+    s.run_ms(900)
+    vp.inputs.pad(0, 0, 1)
+    s.run_ms(400)
+    check('held long and let go alone: no switch', playing() == 9 and queued() < 0, f'{playing()} {queued()}')
+    vp.inputs.pad(0, 0, 0)
+    s.run_ms(900)
+    s.turn(5, after_ms=300)
+    vp.inputs.pad(0, 0, 1)
+    s.run_ms(400)
+    check('held long, then the encoder: its colour; tempo and pattern stay', pcol(0) == c0 + 5 and tempo() == t1 and
+          playing() == 9 and queued() < 0, f'{pcol(0)} {t1} -> {tempo()} {playing()} {queued()}')
+    s.pad(0, 10, hold_ms=60, after_ms=500)
+    check('then a tap still switches', playing() == 10, str(playing()))
+    s.pad(0, 5, hold_ms=60, after_ms=500)
     s.tap(BTN_PLAY, hold_ms=40, after_ms=500)
+    check('playing: hold and tap copies too, nothing queued', copy(0, 11) and playing() == 5 and queued() < 0, f'{playing()} {queued()}')
     colour(7, 2)
     check('playing: held pad + encoder colours pattern 8, nothing queued', pcol(7) == 2 and queued() < 0,
           f'{pcol(7)} {queued()}')

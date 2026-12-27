@@ -169,10 +169,10 @@ def main():
         shift(lambda k=k: s.pad(0, 16 + k // 16, hold_ms=60, after_ms=300))
         s.pad(0, k % 16, hold_ms=40, after_ms=200)
         vp.inputs.pad(0, k % 16, 0)
-        s.run_ms(100)
-        s.knob(2, -40, after_ms=200)                 # Device: Jack channel 1
+        s.run_ms(60)                                 # (under 400 ms in all: a longer hold makes the next tap copy the step, stock's)
+        s.knob(2, -40, after_ms=100)                 # Device: Jack channel 1
         if n:
-            s.knob(1, n, after_ms=200)
+            s.knob(1, n, after_ms=100)
         vp.inputs.pad(0, k % 16, 1)
         s.run_ms(300)
     check('track 9: 64 steps, trigs on 1, 32, 64', length(8) == 64 and all(on(step(8, k)) for k in want),

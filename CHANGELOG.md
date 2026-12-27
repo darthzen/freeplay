@@ -1,5 +1,17 @@
 # Changelog
 
+## FreePlay 1.0.5
+
+**Fixed**
+
+- Copying a pattern works again: in pattern mode, hold a pattern's pad and tap another. Hold + encoder still sets its colour.
+
+**Changed**
+
+- Slicer: PLACE starts on One per step when your track has fewer trigs than slices, so every slice lands. Turn the encoder left for On my trigs.
+
+Settings → Firmware shows `1.3.0-FreePlay1.0.5` on the Play+ and `1.6.0-FreePlay1.0.5` on the original Play.
+
 ## FreePlay 1.0.4
 
 **Fixed**

@@ -92,6 +92,12 @@ def record(ppf, work):
     cp('step held', 500)
     vp.inputs.pad(0, 4, 1)
     s.run_ms(300)
+    vp.inputs.pad(0, 0, 0)                           # Quick Copy of a step: held (the scanner's hold event), another tapped
+    s.run_ms(700)
+    s.pad(4, 9, hold_ms=60, after_ms=100)
+    vp.inputs.pad(0, 0, 1)
+    cp('step copied', 1500)
+    s.pad(4, 9, hold_ms=40, after_ms=200)
     s.pad(1, 16, hold_ms=40, after_ms=100)
     cp('track 2 muted')
     s.pad(1, 16, hold_ms=40, after_ms=200)
@@ -106,6 +112,11 @@ def record(ppf, work):
     shift_key(BTN_PATTERN)
     s.tap(BTN_PATTERN, after_ms=100)
     cp('pattern view')
+    vp.inputs.pad(0, 0, 0)                           # ... and of a pattern
+    s.run_ms(700)
+    s.pad(2, 5, hold_ms=60, after_ms=100)
+    vp.inputs.pad(0, 0, 1)
+    cp('pattern copied', 1500)
     s.tap(BTN_PATTERN, after_ms=300)
     s.tap(BTN_PERFORM, after_ms=100)
     cp('perform')
@@ -117,6 +128,21 @@ def record(ppf, work):
     s.tap(BTN_PLAY, hold_ms=40, after_ms=0)
     cp('playing', 1000)
     s.tap(BTN_PLAY, hold_ms=40, after_ms=300)
+    def copy(r0, c0, r1, c1, name):                  # Quick Copy: held (the hold event), another tapped
+        vp.inputs.pad(r0, c0, 0)
+        s.run_ms(700)
+        s.pad(r1, c1, hold_ms=60, after_ms=100)
+        vp.inputs.pad(r0, c0, 1)
+        cp(name, 1500)
+    s.pad(0, 18, hold_ms=40, after_ms=100)           # track 1's variations: copied on the step grid, then in pattern mode
+    cp('variations')
+    copy(0, 0, 0, 4, 'variation copied')
+    s.tap(BTN_PATTERN, after_ms=300)
+    cp('variations, pattern mode')
+    copy(0, 0, 0, 6, 'variation copied, pattern mode')
+    s.tap(BTN_PATTERN, after_ms=300)
+    s.pad(0, 18, hold_ms=40, after_ms=200)
+    cp('steps again')
     return out
 
 

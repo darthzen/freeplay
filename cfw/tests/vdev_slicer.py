@@ -286,8 +286,12 @@ def main():
     # --- 6. PLACE ------------------------------------------------------------------------------------
     shift_tap(d, BTN_BOT)
     t = texts(d)
+    check('Shift + bottom, fewer trigs (4) than slices (8): PLACE opens on One per step, 8 of 8 land', d.tiles() == ['PLACE'] and
+          'One per step' in t and '8 of 8' in t and se(d, TRIGS) == before, f'{d.tiles()} {t[-6:]}')
+    s.turn(-2, after_ms=400)
+    t = texts(d)
     p = pads(d)
-    check('Shift + bottom: PLACE open (tile PLACE), onto my trigs: the ghost on pads 1 / 5 / 9 / 13, the trigs untouched',
+    check('encoder -2: onto my trigs: the ghost on pads 1 / 5 / 9 / 13, the trigs untouched',
           d.tiles() == ['PLACE'] and 'On my trigs' in t and [lit(c) for c in p] == [i in TRIGS for i in range(16)]
           and se(d, TRIGS) == before, f'{d.tiles()} {[lit(c) for c in p]}')
     s.turn(2, after_ms=400)
@@ -301,6 +305,7 @@ def main():
     check('Back: cancelled, nothing changed, the Slicer still up', d.tiles() == ['SLICES', 'CUT'] and on_steps(d) == TRIGS
           and se(d, TRIGS) == before, f'{d.tiles()} {on_steps(d)}')
     shift_tap(d, BTN_BOT)
+    s.turn(-2, after_ms=400)                         # On my trigs
     s.tap(BTN_CLICK, after_ms=500)
     want = [edges(equal(8), k) for k in range(4)]
     check('click: the four trigs get slices 1-4', on_steps(d) == TRIGS and se(d, TRIGS) == want and d.tiles() == ['SLICES', 'CUT'],
@@ -315,6 +320,7 @@ def main():
     # --- 7. after placing: a cut move updates only the trigs playing its two slices ------------------
     page(d, SE_KNOB)
     shift_tap(d, BTN_BOT)
+    s.turn(-2, after_ms=400)                         # On my trigs
     s.tap(BTN_CLICK, after_ms=500)
     st12 = d.step(0, 12)
     vp.call_fn(d.vfn(st12, 0x10), st12, 10, 100)    # trig 13: its own Start (no slice any more)
@@ -508,8 +514,14 @@ def main():
     engine(d, 1)
     page(d, SE_KNOB)
     shift_tap(d, BTN_BOT)
-    s.turn(2, after_ms=400)                          # One per step: 16 slices on 16 steps
-    s.tap(BTN_CLICK, after_ms=600)
+    s.tap(BTN_CLICK, after_ms=600)                   # (one trig, 16 slices: it opens on One per step)
+    got = se(d, range(16))
+    check('one trig, 16 slices, PLACE and click: all 16 land, one per step', on_steps(d) == list(range(16)) and
+          got == [edges(equal(16), k) for k in range(16)], f'{on_steps(d)} {got[:3]}')
+    shift_tap(d, BTN_BOT)
+    t = texts(d)
+    check('as many trigs as slices: PLACE opens on On my trigs', 'On my trigs' in t and '16 of 16' in t, str(t[-6:]))
+    s.tap(BTN_BACK, after_ms=400)
     for k in range(16):                              # each trig ends half way through its slice
         st = d.step(0, k)
         vp.call_fn(d.vfn(st, 0x10), st, 11, (d.param(0, k, 10) + d.param(0, k, 11)) // 2)

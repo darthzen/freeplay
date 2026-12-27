@@ -180,8 +180,8 @@ def main():
     vp.eve.cmd_log.clear()
     d.hold(0, [0])                                       # stock: hold the pattern's pad, Shift + Fill deletes it
     vp.inputs.button(10, 0), s.run_ms(100)
-    s.tap(1, after_ms=500)
-    vp.inputs.button(10, 1), s.run_ms(100)
+    s.tap(1, after_ms=60)                                # (all within 400 ms: a long hold is the copy's, stock deletes nothing)
+    vp.inputs.button(10, 1), s.run_ms(60)
     d.release(0, [0]), s.run_ms(500)
     check('pattern view: pad + Shift + Fill (stock) deletes the pattern, no left keys', on0 and not d.is_on(0, 0)
           and not d.is_on(1, 0) and 'DELETE' not in d.texts(), f'on {on0} now {d.is_on(0, 0)} {d.texts()[-8:]}')

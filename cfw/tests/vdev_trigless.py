@@ -73,10 +73,10 @@ def main():
     s.pad(0, 19, hold_ms=40, after_ms=200)           # track 1
     s.pad(0, 0, hold_ms=40, after_ms=200)
     vp.inputs.pad(0, 8, 0)                           # step 9, empty, held: Volume turned lower, Note up, click -> lock trig
-    s.run_ms(100)
-    s.knob(6, -30, after_ms=300)
-    s.knob(1, 7, after_ms=300)
-    s.tap(6, hold_ms=40, after_ms=200)
+    s.run_ms(60)                                     # (under 400 ms in all: a longer hold makes the next tap copy the step, stock's)
+    s.knob(6, -30, after_ms=80)
+    s.knob(1, 7, after_ms=80)
+    s.tap(6, hold_ms=40, after_ms=80)
     s.shot(os.path.join(out, 'trigless_hold.png'))
     vp.inputs.pad(0, 8, 1)
     s.run_ms(500)
@@ -126,7 +126,7 @@ def main():
         return bool(vp.call_fn(vp.r32(vp.r32(st13) + 0x0c), st13) & 0xff), vp.mu.mem_read(SCR + 0x43, 1)[0]
     vp.inputs.pad(0, 12, 0)                          # step 13, empty: held + Volume turned only (stock)
     s.run_ms(100)
-    s.knob(6, -20, after_ms=300)
+    s.knob(6, -20, after_ms=200)
     vp.inputs.pad(0, 12, 1)
     s.run_ms(300)
     knob_only = st13_state()
@@ -138,6 +138,14 @@ def main():
         vp.inputs.pad(0, 12, 1)
         s.run_ms(300)
         states.append(st13_state())
+    vp.inputs.pad(0, 9, 0)                           # step 10 held long + Volume: the next step tapped copies it (stock's)
+    s.run_ms(100)
+    s.knob(6, -10, after_ms=500)
+    vp.inputs.pad(0, 9, 1)
+    s.run_ms(300)
+    s.pad(0, 10, hold_ms=40, after_ms=300)
+    vols = [d.param(0, k, 0) for k in (0, 9, 10)]
+    check('a step held long + knob, the next step tapped: its copy (stock)', vols[0] != vols[1] == vols[2], str(vols))
     check('hold + knob on an empty step: a playing trig with the lock (stock)', knob_only == (True, 0), str(knob_only))
     check('hold + encoder click: a lock trig, again: a trig; the trig kept, the Menu shut', states == [(True, 1), (True, 0)]
           and flows.current_screen(s) == 'other', f'{states} {flows.current_screen(s)}')

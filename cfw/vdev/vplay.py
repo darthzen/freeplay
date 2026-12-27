@@ -527,12 +527,32 @@ class Inputs:
     def __init__(self, vp, listener, vtbl_slots, safe_point):
         self.vp, self.listener, self.slots = vp, listener, vtbl_slots
         self.queue = []
+        self.down = {}   # what is held: (slot, id) -> [ms of its next hold event, how many came]
         vp.inputs = self
         vp.delivering = False
         vp.hook_addr(safe_point, self._safe)
         vp.deliver_inputs = self.deliver
 
+    HOLD_MS = (400, 300, 200, 150, 100, 80)   # the scanners' hold event (state 2), then its repeats (0x600af658)
+    HOLD = os.environ.get('VPLAY_HOLD') != '0'
+
+    def _switch(self, slot, i, state):
+        self.queue.append((self.slots[slot], (i, state)))
+        if state == 0 and self.HOLD:
+            self.down[slot, i] = [getattr(self.vp, 'ms', 0) + self.HOLD_MS[0], 0]
+        elif state == 1:
+            self.down.pop((slot, i), None)
+
+    def _holds(self, vp):
+        for (slot, i), h in self.down.items():
+            if vp.ms >= h[0]:
+                h[1] = min(h[1] + 1, len(self.HOLD_MS) - 1)
+                h[0] = vp.ms + self.HOLD_MS[h[1]]
+                self.queue.append((self.slots[slot], (i, 2)))
+
     def _safe(self, vp):
+        if self.down and not self.queue and not getattr(vp, 'delivering', False):
+            self._holds(vp)
         if self.queue and not getattr(vp, 'delivering', False):
             vp.at_safe_point = True
             vp.mu.emu_stop()
@@ -558,17 +578,17 @@ class Inputs:
         return not self.queue and not self.vp.delivering
 
     def button(self, btn, state):
-        self.queue.append((self.slots['button'], (btn, state)))
+        self._switch('button', btn, state)
 
     def pad(self, row, col, state):
-        self.queue.append((self.slots['pad'], (row * 20 + col, state)))
+        self._switch('pad', row * 20 + col, state)
 
     def knob(self, knob, delta):
         self.queue.append((self.slots['knob'], (knob, delta & 0xFFFFFFFF)))
 
     def touch(self, knob, state):
         """knob touch (listener slot 3): state 0 touched, 1 released, 2 held"""
-        self.queue.append((self.slots['track'], (knob, state)))
+        self._switch('track', knob, state)
 
     def encoder(self, delta):
         self.queue.append((self.slots['encoder'], (0, delta & 0xFFFFFFFF)))

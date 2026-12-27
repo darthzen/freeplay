@@ -549,9 +549,9 @@ int cfw_slicer_input(void *app, u32 t, u32 kind, u32 id, u32 val)
             split(l, app, t, c, &smp);
     } else if (!shift) { /* SLICES / CUT */
         l->cut = id == BTN_BOT;
-    } else if (id == BTN_BOT && have) { /* PLACE: onto the trigs if there are some, else in time */
+    } else if (id == BTN_BOT && have) { /* PLACE: onto the trigs if there is one for each slice, else one per step (user, 2026-12-27) */
         l->eng = 0;
-        l->place = (u8)((trigs(app, t, 0) ? PL_TRIGS : PL_TIME) + 1);
+        l->place = (trigs(app, t, 0) < c[0] ? PL_STEPS : PL_TRIGS) + 1;
     }
     return 1;
 }

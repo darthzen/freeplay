@@ -237,7 +237,8 @@ def main():
     FW_IN_PAD = 0x2a6b0 if nm.endswith('k66') else 0x600502fc if nm.startswith('play-') else 0x600d9cd4   # symbols.ld
     vp.hook_addr(FW_IN_PAD, lambda v: rel.append(v.mu.reg_read(A.UC_ARM_REG_R2)))
     vp.inputs.pad(1, 3, 0)
-    s.run_ms(400)
+    s.run_ms(300)
+    vp.inputs.down.clear()                      # (its hold events lost: each is an input, so with them the screen stays on)
     idle(125000)
     s.run_ms(500)
     was, n0 = up(), len(rel)
