@@ -4,7 +4,7 @@
 #ifndef TARGET_H
 #define TARGET_H
 
-#define CFW_VERSION_STRING "1.3.0-FreePlay1.0.5"
+#define CFW_VERSION_STRING "1.3.0-FreePlay1.0.6"
 
 /* ---- features built on this board (everything else is built on every board) ---------------------------------- */
 #define CFW_FAST_EVE 1   /* the display bus without the NXP driver per byte (perf.c) */
@@ -78,6 +78,7 @@
 /* ---- synths (this board only): manager, patches, the stock patch editor; RE_NOTES "Synth patch RE" ------------ */
 #define MENU_CTX_SYNTH_SLOT 0x40 /* synth slot of the open synth submenu (set by its builder) */
 #define APP_SYNTHMGR 0x270c      /* synth manager inside the app */
+#define APP_PATCH_NAMES 0x4358   /* the project's patch name per synth slot (project app + 0x3ff0, + 0x368): char[0x20], every 0x30 */
 #define SYNTHMGR_STORE 0xcb4     /* its patch store */
 #define INST_PATCH 0x5a4         /* a synth instrument's patch (setPatch writes it) */
 #define SYNTH_SLOTS 3

@@ -9,6 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'vdev'), HERE]
 from vdev_slice import Device, boot_snapshot  # noqa: E402
+from vdev_synthrand import Synth  # noqa: E402
 
 
 def main():
@@ -40,6 +41,29 @@ def main():
             os.makedirs(shots, exist_ok=True)
             s.shot(os.path.join(shots, n + '.png'))
 
+    def init_undo(name):  # Shift + RANDOM = INIT with no menu open (issue 17: it restarted the device), Shift + Back
+        slot = 0 if name.startswith('VAP') else int(name[6]) - 1
+        syn = Synth(d, slot)
+
+        def vals():
+            return [x[3] for x in syn.params()]
+        s.knob(5, -9, after_ms=300)
+        b, p0 = vals(), syn.patch()
+        for btn in (0, 7):
+            vp.inputs.button(10, 0)
+            s.run_ms(80)
+            del vp.eve.cmd_log[:]
+            s.tap(btn, after_ms=500)
+            vp.inputs.button(10, 1)
+            s.run_ms(200)
+            if btn == 0:
+                t = d.texts()
+                check(f'{name}: Shift + INIT: a new patch, the toast', syn.patch() != p0 and
+                      any(x.startswith('Init patch.') for x in t), str(t[-6:]))
+                check(f'{name}: ... its values changed, the project has its name', vals() != b and
+                      bytes(vp.mu.mem_read(0x2001cf70 + slot * 0x30, 5)) == b'Init\0')
+        check(f'{name}: Shift + Back: the old values', vals() == b)
+
     s.run_ms(300)
     vp.inputs.button(10, 0)  # Shift + key 2: bank 2 (tracks 9 .. 16)
     s.run_ms(50)
@@ -63,6 +87,7 @@ def main():
     t = d.texts()
     shot('cutoff')
     check('knob 5 turns Cutoff, shown in the header', t.count('Cutoff') >= 2, str(t))
+    init_undo('VAP, no menu opened yet')
     del vp.eve.cmd_log[:]
     s.turn(1, after_ms=500)
     t = d.texts()
@@ -125,6 +150,7 @@ def main():
         t = key(3, 800)
         check(f'{name}: TONE first', 'TONE' in t and 'Cutoff' in t and not any(x.endswith('.') for x in t), str(t))
         shot(name.split()[2].strip('()').lower() + '_tone')
+        init_undo(name)
         for _ in range(n_pages - 1):
             del vp.eve.cmd_log[:]
             s.turn(1, after_ms=500)

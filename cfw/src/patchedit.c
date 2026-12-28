@@ -9,6 +9,7 @@
 #include "ui.h"
 #ifdef PATCH_EDIT
 
+extern void fw_menu_refresh(void *menu_screen);
 extern void fw_patch_page(void *scr, s32 dsec, s32 dsub);
 #define ACC UI_SYNTH
 #define X0 94      /* the right column */
@@ -154,8 +155,10 @@ int cfw_patch_input(u32 kind, u32 id, u32 val)
         cfw_rand_undo(cap);
     else if (id == BTN_TOP)
         cfw_rand_do(cap);
-    else
+    else {
         cfw_rand_init(cap);
+        fw_menu_refresh(PTR(PTR(cap, MENU_CTX_UI), UI_MENU_SCREEN)); /* the menu behind, as stock's Init patch */
+    }
     fw_patch_page(scr, 0, 0); /* the page's cells read again */
     return 1;
 }

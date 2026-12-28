@@ -72,6 +72,11 @@ def job(work, board, ppf, suite):
             f"{(time.time() - t0) / 60:4.1f} min rc={rc}" + (f"  first: {fails[0][:120]}" if fails else ''))
     with open(os.path.join(work, 'summary.txt'), 'a') as f:
         f.write(line + '\n')
+    if rc == 0:  # its SD cards and snapshots (~130 MB a suite, 20 GB a full run) are no use now; a failed suite keeps its own
+        for r, _, fs in os.walk(d):
+            for n in fs:
+                if n.endswith(('.img', '.snap')):
+                    os.remove(os.path.join(r, n))
     return rc == 0
 
 

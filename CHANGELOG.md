@@ -1,5 +1,13 @@
 # Changelog
 
+## FreePlay 1.0.6
+
+**Fixed**
+
+- Play+: Shift + INIT on the synth patch screen loads the init patch. Before, it restarted your Play+.
+
+Settings → Firmware shows `1.3.0-FreePlay1.0.6` on the Play+ and `1.6.0-FreePlay1.0.6` on the original Play.
+
 ## FreePlay 1.0.5
 
 **Fixed**

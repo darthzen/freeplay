@@ -285,16 +285,21 @@ static void inv_undo(void *const *f) { do_undo(f[0]); }
 
 #ifdef PATCH_EDIT
 /* Edit patch's keys (patchedit.c): RANDOM = Medium, INIT = stock's Init patch with the old values kept for Undo (the
- * new patch has the same parameters; its name stays "Init") */
-extern void fw_init_patch(void **cap);
+ * new patch has the same parameters; its name stays "Init"). Not stock's menu action (0x600e5c20): that one ends with the open
+ * menu page drawn again, and the synth screen has none (GitHub issue 17: a restart); patchedit.c does that itself. */
+extern void fw_synth_init(void *mgr, u32 slot);
 void cfw_rand_do(void *ctx) { do_randomize(ctx, MODE_MEDIUM | MODE_EDIT); }
 void cfw_rand_undo(void *ctx) { do_undo(ctx); }
 void cfw_rand_init(void *ctx)
 {
     u32 slot = U32(ctx, MENU_CTX_SYNTH_SLOT);
-    void *sb = slot_base(ctx, slot), *p = slot < SYNTH_SLOTS ? PTR(sb, SLOT_PATCH) : 0;
+    if (slot >= SYNTH_SLOTS)
+        return;
+    void *sb = slot_base(ctx, slot), *p = PTR(sb, SLOT_PATCH);
+    char *app = PTR(ctx, MENU_CTX_APP);
     struct rand_undo *u = p ? snap(rand_state(), p) : 0;
-    fw_init_patch(&ctx);
+    fw_synth_init(app + APP_SYNTHMGR, slot);
+    cfw_put_str(app + APP_PATCH_NAMES + slot * 0x30, "Init")[0] = 0;
     keep(u, sb, slot);
     toast(ctx, "Init patch. Shift + Back: undo");
 }

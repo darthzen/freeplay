@@ -145,7 +145,8 @@ fw_patch_hide          = 0x601060f1; /* +0x08 hide */
 fw_patch_page          = 0x601073d9; /* (scr, dsection, dpage): page change, (0, 0) = the cells read again */
 fw_synth_title         = 0x600dc7a9; /* (std::string *out, synth manager, slot): "Synth {} ({})", stock's Device text */
 fw_sized_delete        = 0x601509ed; /* operator delete(p, size) */
-fw_init_patch          = 0x600e5c21; /* Menu > Synths > Synth n > Init patch (std::function capture = &menu ctx) */
+fw_synth_init          = 0x600dbe05; /* FUN_600dbe04(synth manager, slot): the slot's engine gets its init patch, "Init" (Menu > Synths > Synth n > Init patch, 0x600e5c20) */
+fw_menu_refresh        = 0x60104f81; /* FUN_60104f80(menu screen): the open page drawn again; crashes with no menu open (page +0x2c = 0) */
 fw_midi_jack           = 0x600ab67d; /* MIDI out, Jack (vt 0x60076bf8 slot 0): (out, {type 4 on / 5 off, ch @4, note @6, vel @7}) */
 fw_midi_usb            = 0x600ad8f1; /* MIDI out, USB (vt 0x60076f18 slot 0): the same */
 
